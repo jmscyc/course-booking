@@ -277,13 +277,21 @@
         <i class="fa-solid fa-circle-info text-blue-500 mt-0.5 shrink-0"></i>
         <span>課程結束後，預約記錄將<strong>自動移入「過往統計」</strong>，此處僅顯示尚未結束之課程的預約。</span>
       </div>
-      <div class="flex flex-col sm:flex-row gap-2 justify-between items-stretch sm:items-center">
+      <div class="flex flex-col lg:flex-row gap-2 justify-between items-stretch lg:items-center">
         <div class="relative flex-1 max-w-sm">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
           <input type="text" id="bookingSearchInput" oninput="debouncedRenderBookings()" placeholder="搜尋學員姓名、電話、課程..."
             class="w-full text-xs pl-8 pr-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
-        <div class="grid grid-cols-2 sm:flex gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center">
+          <select id="bookingCourseFilter" onchange="onBookingCourseFilterChange()" aria-label="篩選課程"
+            class="text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium max-w-full sm:max-w-[180px]">
+            <option value="all">📚 全部課程</option>
+          </select>
+          <select id="bookingDateFilter" onchange="renderBookingsTable()" aria-label="篩選開課日期"
+            class="text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+            <option value="all">📅 全部開課日期</option>
+          </select>
           <select id="bookingSortMode" onchange="renderBookingsTable()" aria-label="排序方式"
             class="text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
             <option value="classTime">📅 依開課時間（近→遠）</option>
@@ -298,6 +306,10 @@
             <option value="已完成">🏁 已完成</option>
             <option value="已取消">已取消</option>
           </select>
+          <button type="button" id="bookingFilterResetBtn" onclick="resetBookingFilters()"
+            class="hidden col-span-2 sm:col-span-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition items-center justify-center gap-1 shrink-0">
+            <i class="fa-solid fa-rotate-left text-[10px]"></i> 清除篩選
+          </button>
         </div>
       </div>
       <div id="bookingsMobileContainer" class="md:hidden space-y-3"></div>
@@ -512,6 +524,39 @@
             <textarea id="settingNotice" rows="3"
               class="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
           </div>
+          <!-- 預約送出成功提示文字 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              預約送出成功提示文字 <span class="text-slate-400 font-normal">（學員剛送出預約表單時顯示，留空則顯示預設說明）</span>
+            </label>
+            <textarea id="settingSubmitNotice" rows="2"
+              placeholder="管理員核對款項無誤後，狀態將轉為【報名成功】並通知您。"
+              class="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          </div>
+          <!-- 報名成功注意事項 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">
+              報名成功注意事項 <span class="text-slate-400 font-normal">（學員查詢進度顯示「報名成功」時呈現，留空則顯示預設說明）</span>
+            </label>
+            <textarea id="settingSuccessNotice" rows="3"
+              placeholder="款項已確認，名額已保留，上課當天抵達教室簽到即可！"
+              class="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          </div>
+          <!-- LINE 報名成功通知文字 -->
+          <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-4 space-y-2">
+            <label class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+              <i class="fa-brands fa-line text-emerald-600 text-sm"></i> 確認報名後 LINE 複製通知文字
+            </label>
+            <p class="text-[11px] text-emerald-800/85">
+              確認入帳或點擊 LINE 快捷跳轉時，將自動複製以下內容到剪貼簿，方便您直接在 LINE 對話視窗貼上（留空則使用系統預設文字）。
+            </p>
+            <textarea id="settingLineSuccessMsg" rows="4"
+              placeholder="🎉【報名成功確認】&#10;{姓名} 您好！已確認收到您報名【{課程}】之款項！&#10;• 上課時間：{日期} {時間}&#10;• 上課地點：{地點}&#10;期待在課堂上相見！"
+              class="w-full text-xs px-3.5 py-2 rounded-xl border border-emerald-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
+            <p class="text-[10px] text-emerald-700/80 leading-relaxed">
+              可用變數：<code class="bg-white px-1 py-0.5 rounded border border-emerald-200">{姓名}</code> <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">{課程}</code> <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">{日期}</code> <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">{時間}</code> <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">{地點}</code> <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">{金額}</code> <code class="bg-white px-1 py-0.5 rounded border border-emerald-200">{預約編號}</code>（也可直接輸入純文字）
+            </p>
+          </div>
           <!-- Google Sheets 串接 -->
           <div class="bg-gradient-to-br from-emerald-50/90 to-teal-50/60 border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
             <div class="flex items-start gap-2.5">
@@ -648,7 +693,7 @@
                       class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
                   </div>
                 </div>
-                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-3">
                   <div class="flex items-center justify-between">
                     <div>
                       <p class="text-[11px] font-bold text-slate-800">確認入帳時，詢問是否寄送「報名成功」確認信給學員</p>
@@ -658,6 +703,27 @@
                       <input type="checkbox" id="settingStudentEmailEnabled" class="sr-only peer" checked>
                       <div class="w-8 h-4 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
                     </label>
+                  </div>
+                  <div class="pt-2 border-t border-slate-200/80 space-y-2.5">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                        報名成功確認信 Email 主旨 <span class="text-slate-400 font-normal">（留空則使用預設主旨）</span>
+                      </label>
+                      <input type="text" id="settingEmailSubject"
+                        placeholder="【{課程}】報名成功確認通知（預約編號：{預約編號}）"
+                        class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                        報名成功確認信 Email 內容 <span class="text-slate-400 font-normal">（留空則使用系統預設信件內容）</span>
+                      </label>
+                      <textarea id="settingEmailBody" rows="5"
+                        placeholder="{姓名} 您好！&#10;&#10;我們已確認收到您報名【{課程}】之款項，您的名額已保留！&#10;• 預約編號：{預約編號}&#10;• 上課時間：{日期} {時間}&#10;• 上課地點：{地點}&#10;• 繳費金額：{金額}&#10;&#10;{報名成功注意事項}"
+                        class="w-full text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                      <p class="text-[10px] text-slate-500 mt-1 leading-relaxed">
+                        可用變數：<code class="bg-white px-1 py-0.5 rounded border border-slate-200">{姓名}</code> <code class="bg-white px-1 py-0.5 rounded border border-slate-200">{課程}</code> <code class="bg-white px-1 py-0.5 rounded border border-slate-200">{日期}</code> <code class="bg-white px-1 py-0.5 rounded border border-slate-200">{時間}</code> <code class="bg-white px-1 py-0.5 rounded border border-slate-200">{地點}</code> <code class="bg-white px-1 py-0.5 rounded border border-slate-200">{金額}</code> <code class="bg-white px-1 py-0.5 rounded border border-slate-200">{預約編號}</code> <code class="bg-white px-1 py-0.5 rounded border border-slate-200">{報名成功注意事項}</code>
+                      </p>
+                    </div>
                   </div>
                 </div>
                 <div class="flex justify-end">
@@ -1468,17 +1534,84 @@ function renderCoursesTable(){
 // ══════════════════════════════════════════════
 // 預約名冊
 // ══════════════════════════════════════════════
+function populateBookingFilters(actives){
+  var courseEl=document.getElementById("bookingCourseFilter");
+  var dateEl=document.getElementById("bookingDateFilter");
+  if(!courseEl||!dateEl) return;
+
+  var prevCourse=courseEl.value||"all";
+  var prevDate=dateEl.value||"all";
+
+  var courseSet=Object.create(null), coursesList=[];
+  actives.forEach(function(b){
+    var title=String(b["課程名稱"]||"").trim();
+    if(title&&!courseSet[title]){ courseSet[title]=true; coursesList.push(title); }
+  });
+  coursesList.sort(function(a,b){ return a.localeCompare(b,"zh-Hant"); });
+
+  var cHtml='<option value="all">📚 全部課程</option>';
+  coursesList.forEach(function(t){
+    cHtml+='<option value="'+escapeHtmlAttr(t)+'">'+escapeHtml(t)+'</option>';
+  });
+  courseEl.innerHTML=cHtml;
+  courseEl.value=courseSet[prevCourse]?prevCourse:"all";
+
+  var activeCourse=courseEl.value;
+  var dateSet=Object.create(null), datesList=[];
+  actives.forEach(function(b){
+    if(activeCourse!=="all"&&String(b["課程名稱"]||"").trim()!==activeCourse) return;
+    var d=getBookingClassDate(b);
+    if(d&&!dateSet[d]){ dateSet[d]=true; datesList.push(d); }
+  });
+  datesList.sort();
+
+  var dHtml='<option value="all">📅 全部開課日期</option>';
+  datesList.forEach(function(d){
+    dHtml+='<option value="'+escapeHtmlAttr(d)+'">'+escapeHtml(formatDisplayDate(d))+'</option>';
+  });
+  dateEl.innerHTML=dHtml;
+  dateEl.value=dateSet[prevDate]?prevDate:"all";
+}
+
+function onBookingCourseFilterChange(){
+  var dateEl=document.getElementById("bookingDateFilter");
+  if(dateEl) dateEl.value="all";
+  renderBookingsTable();
+}
+
+function resetBookingFilters(){
+  var qEl=document.getElementById("bookingSearchInput"); if(qEl) qEl.value="";
+  var cEl=document.getElementById("bookingCourseFilter"); if(cEl) cEl.value="all";
+  var dEl=document.getElementById("bookingDateFilter"); if(dEl) dEl.value="all";
+  var sEl=document.getElementById("bookingStatusFilter"); if(sEl) sEl.value="all";
+  renderBookingsTable();
+}
+
 function renderBookingsTable(){
+  var actives=adminBookings.filter(function(b){ return !isBookingInHistory(b); });
+  populateBookingFilters(actives);
+
   var q=(document.getElementById("bookingSearchInput").value||"").toLowerCase();
   var sf=document.getElementById("bookingStatusFilter").value;
+  var cf=(document.getElementById("bookingCourseFilter")||{}).value||"all";
+  var df=(document.getElementById("bookingDateFilter")||{}).value||"all";
   var sortMode=(document.getElementById("bookingSortMode")||{}).value||"bookedTime";
 
-  var actives=adminBookings.filter(function(b){ return !isBookingInHistory(b); });
+  var resetBtn=document.getElementById("bookingFilterResetBtn");
+  if(resetBtn){
+    var hasFilter=!!(q||sf!=="all"||cf!=="all"||df!=="all");
+    resetBtn.classList.toggle("hidden",!hasFilter);
+    resetBtn.classList.toggle("inline-flex",hasFilter);
+  }
+
   var filtered=actives.filter(function(b){
     var cd=getBookingClassDate(b)||"", cl=getBookingClassLocation(b)||"";
+    var cTitle=String(b["課程名稱"]||"").trim();
+    if(cf!=="all"&&cTitle!==cf) return false;
+    if(df!=="all"&&cd!==df) return false;
     var mq=(b["學員姓名"]||"").toLowerCase().indexOf(q)!==-1||
            (b["聯絡電話"]||"").indexOf(q)!==-1||
-           (b["課程名稱"]||"").toLowerCase().indexOf(q)!==-1||
+           cTitle.toLowerCase().indexOf(q)!==-1||
            (b["預約編號"]||"").toLowerCase().indexOf(q)!==-1||
            (b["報名時間"]||"").indexOf(q)!==-1||
            cd.indexOf(q)!==-1||
@@ -2201,6 +2334,58 @@ async function deleteBooking(bookingId){
   }
 }
 
+function copyTextToClipboard(text){
+  if(!text) return;
+  function fallback(){
+    try{
+      var ta=document.createElement("textarea");
+      ta.value=text;
+      ta.setAttribute("readonly","");
+      ta.style.position="fixed"; ta.style.top="-9999px"; ta.style.left="-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }catch(e){}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).catch(fallback);
+  }else{
+    fallback();
+  }
+}
+
+function replaceBookingPlaceholders(tpl,b){
+  var priceText=b["繳費金額"]?"NT$ "+Number(b["繳費金額"]).toLocaleString():"未設定";
+  var course=courseById(b["課程編號"]);
+  var cdr=getBookingClassDate(b);
+  var classDate=cdr?formatDisplayDate(cdr):"";
+  var classTime=course?((sanitizeTimeForInput(course.startTime)||course.startTime||"")+(course.endTime?" - "+(sanitizeTimeForInput(course.endTime)||course.endTime):"")):"";
+  var classLoc=getBookingClassLocation(b)||"";
+  var snEl=document.getElementById("settingSuccessNotice");
+  var successNotice=(snEl?snEl.value:(localStorage.getItem("appsheet_success_notice")||"")).trim()||"款項已確認，名額已保留，上課當天抵達教室簽到即可！";
+  return tpl
+    .replace(/\{姓名\}/g,b["學員姓名"]||"")
+    .replace(/\{課程\}/g,b["課程名稱"]||"")
+    .replace(/\{日期\}/g,classDate)
+    .replace(/\{時間\}/g,classTime)
+    .replace(/\{地點\}/g,classLoc)
+    .replace(/\{金額\}/g,priceText)
+    .replace(/\{預約編號\}/g,b["預約編號"]||"")
+    .replace(/\{報名成功注意事項\}/g,successNotice);
+}
+
+function buildLineSuccessMessage(b){
+  var el=document.getElementById("settingLineSuccessMsg");
+  var tpl=(el?el.value:(localStorage.getItem("appsheet_line_success_msg")||"")).trim();
+  var priceText=b["繳費金額"]?"NT$ "+Number(b["繳費金額"]).toLocaleString():"未設定";
+  if(tpl){
+    return replaceBookingPlaceholders(tpl,b);
+  }
+  return "🎉【報名成功確認】\n"+(b["學員姓名"]||"")+" 您好！\n已確認收到您報名【"+(b["課程名稱"]||"")+"】之款項！"+
+    "\n• 預約編號："+(b["預約編號"]||"")+"\n• 繳費金額："+priceText+"\n• 狀態：【報名成功】\n期待在課堂上相見！";
+}
+
 // ══════════════════════════════════════════════
 // 確認入帳
 // ══════════════════════════════════════════════
@@ -2227,18 +2412,23 @@ async function confirmPaymentAction(bookingId){
     var mailNote="";
     if(hasApi()){
       try{
+        var subjTpl=(document.getElementById("settingEmailSubject")||{value:""}).value.trim();
+        var bodyTpl=(document.getElementById("settingEmailBody")||{value:""}).value.trim();
+        var customEmailSubject=subjTpl?replaceBookingPlaceholders(subjTpl,target):"";
+        var customEmailBody=bodyTpl?replaceBookingPlaceholders(bodyTpl,target):"";
         var res=await apiPost({action:"confirmPayment",bookingId:bookingId,
-          studentEmail:target["Email"]||"",sendStudentEmail:sendEmail});
+          studentEmail:target["Email"]||"",sendStudentEmail:sendEmail,
+          emailSubject:customEmailSubject,emailBody:customEmailBody});
         if(res.notificationResult) mailNote="\n📧 "+res.notificationResult;
       }catch(err){ reportSyncError("確認入帳",err); return; }
     }
 
     if(target["Line ID"]){
       if(mailNote) showToast("✅ 已確認入帳！"+mailNote,"green");
-      var msg="🎉【報名成功確認】\n"+target["學員姓名"]+" 您好！\n已確認收到您報名【"+target["課程名稱"]+"】之款項！"+
-        "\n• 預約編號："+target["預約編號"]+"\n• 繳費金額："+priceText+"\n• 狀態：【報名成功】\n期待在課堂上相見！";
-      if(confirm("是否複製並開啟 LINE 通知學員（Line ID: "+target["Line ID"]+"）？")){
-        try{ navigator.clipboard&&navigator.clipboard.writeText(msg); }catch(e){}
+      var msg=buildLineSuccessMessage(target);
+      if(confirm("是否複製報名成功文字並開啟 LINE 通知學員（Line ID: "+target["Line ID"]+"）？")){
+        copyTextToClipboard(msg);
+        showToast("📋 已複製報名成功文字，請至 LINE 對話視窗貼上！","green");
         window.open("https://line.me/R/ti/p/~"+target["Line ID"],"_blank");
       }
     }else{
@@ -2251,10 +2441,11 @@ function openLineNoticePrompt(bookingId){
   var b=null;
   for(var i=0;i<adminBookings.length;i++){if(adminBookings[i]["預約編號"]===bookingId){b=adminBookings[i];break;}}
   if(!b||!b["Line ID"]) return;
-  var priceText=b["繳費金額"]?"NT$ "+Number(b["繳費金額"]).toLocaleString():"";
-  var msg="🎉【課程報名成功】\n"+b["學員姓名"]+" 您好！我們已收到您的款項，【"+b["課程名稱"]+"】已確認報名成功囉！"+(priceText?"\n• 繳費金額："+priceText:"");
-  try{ navigator.clipboard&&navigator.clipboard.writeText(msg); }catch(e){}
-  if(confirm("LINE 通知快捷\n\n已複製通知訊息，是否前往學員 LINE（@"+b["Line ID"]+"）發送？")){
+  var msg=buildLineSuccessMessage(b);
+  copyTextToClipboard(msg);
+  if(confirm("LINE 通知快捷\n\n已複製報名成功文字，是否前往學員 LINE（@"+b["Line ID"]+"）發送？")){
+    copyTextToClipboard(msg);
+    showToast("📋 已複製報名成功文字，請至 LINE 對話視窗貼上！","green");
     window.open("https://line.me/R/ti/p/~"+b["Line ID"],"_blank");
   }
 }
@@ -2292,6 +2483,11 @@ async function handleSaveSettings(e){
 
   var sysName=document.getElementById("settingSysName").value.trim();
   var notice=document.getElementById("settingNotice").value.trim();
+  var submitNotice=(document.getElementById("settingSubmitNotice")||{value:""}).value.trim();
+  var successNotice=(document.getElementById("settingSuccessNotice")||{value:""}).value.trim();
+  var lineSuccessMsg=(document.getElementById("settingLineSuccessMsg")||{value:""}).value.trim();
+  var emailSubject=(document.getElementById("settingEmailSubject")||{value:""}).value.trim();
+  var emailBody=(document.getElementById("settingEmailBody")||{value:""}).value.trim();
   var newPass=document.getElementById("settingPassword").value.trim();
   var rawClassrooms=document.getElementById("settingClassrooms").value;
   var ebDays=parseInt(document.getElementById("settingEarlyBirdDefaultDays").value||"7",10)||7;
@@ -2329,6 +2525,12 @@ async function handleSaveSettings(e){
     localStorage.setItem("appsheet_course_templates", JSON.stringify(customCourseTemplates));
   }
 
+  localStorage.setItem("appsheet_submit_notice", submitNotice);
+  localStorage.setItem("appsheet_success_notice", successNotice);
+  localStorage.setItem("appsheet_line_success_msg", lineSuccessMsg);
+  localStorage.setItem("appsheet_email_subject", emailSubject);
+  localStorage.setItem("appsheet_email_body", emailBody);
+
   // 先記錄，避免更新 ADMIN_PASS 後比較值相同
   var passwordChanged=!!(newPass&&newPass!==ADMIN_PASS);
 
@@ -2338,7 +2540,11 @@ async function handleSaveSettings(e){
     try{
       var resp=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
         body:JSON.stringify({action:"saveSettings",password:ADMIN_PASS,
-          systemName:sysName, notice:notice, newPassword:newPass,
+          systemName:sysName, notice:notice,
+          submitNotice:submitNotice,
+          successNotice:successNotice, lineSuccessMsg:lineSuccessMsg,
+          emailSubject:emailSubject, emailBody:emailBody,
+          newPassword:newPass,
           classrooms:customClassrooms.join(","),
           earlyBirdDefaultDays:String(ebDays),
           telegramEnabled, tgBotToken, tgChatId,
@@ -2467,6 +2673,16 @@ function fillSettingsFormLocal(){
   if(clsEl) clsEl.value=customClassrooms.join("\n");
   var ebEl=document.getElementById("settingEarlyBirdDefaultDays");
   if(ebEl) ebEl.value=String(earlyBirdDefaultDays);
+  var subEl=document.getElementById("settingSubmitNotice");
+  if(subEl&&!subEl.value){ var savedSub=localStorage.getItem("appsheet_submit_notice"); if(savedSub) subEl.value=savedSub; }
+  var snEl=document.getElementById("settingSuccessNotice");
+  if(snEl&&!snEl.value){ var savedSn=localStorage.getItem("appsheet_success_notice"); if(savedSn) snEl.value=savedSn; }
+  var lmEl=document.getElementById("settingLineSuccessMsg");
+  if(lmEl&&!lmEl.value){ var savedLm=localStorage.getItem("appsheet_line_success_msg"); if(savedLm) lmEl.value=savedLm; }
+  var esEl=document.getElementById("settingEmailSubject");
+  if(esEl&&!esEl.value){ var savedEs=localStorage.getItem("appsheet_email_subject"); if(savedEs) esEl.value=savedEs; }
+  var ebEl2=document.getElementById("settingEmailBody");
+  if(ebEl2&&!ebEl2.value){ var savedEb=localStorage.getItem("appsheet_email_body"); if(savedEb) ebEl2.value=savedEb; }
   updateGasStatusBadge(API_URL);
 }
 
@@ -2475,6 +2691,26 @@ function fillSettingsForm(cfg){
   function setChk(id,v){ var el=document.getElementById(id); if(el&&v!==undefined) el.checked=(v==="開啟"); return el?el.checked:false; }
   setVal("settingSysName",cfg["系統名稱"]);
   setVal("settingNotice",cfg["預約提醒事項"]);
+  if(cfg["預約送出提示文字"]!==undefined){
+    setVal("settingSubmitNotice",cfg["預約送出提示文字"]);
+    localStorage.setItem("appsheet_submit_notice",cfg["預約送出提示文字"]||"");
+  }
+  if(cfg["報名成功注意事項"]!==undefined){
+    setVal("settingSuccessNotice",cfg["報名成功注意事項"]);
+    localStorage.setItem("appsheet_success_notice",cfg["報名成功注意事項"]||"");
+  }
+  if(cfg["LINE報名成功通知文字"]!==undefined){
+    setVal("settingLineSuccessMsg",cfg["LINE報名成功通知文字"]);
+    localStorage.setItem("appsheet_line_success_msg",cfg["LINE報名成功通知文字"]||"");
+  }
+  if(cfg["報名成功Email主旨"]!==undefined){
+    setVal("settingEmailSubject",cfg["報名成功Email主旨"]);
+    localStorage.setItem("appsheet_email_subject",cfg["報名成功Email主旨"]||"");
+  }
+  if(cfg["報名成功Email內容"]!==undefined){
+    setVal("settingEmailBody",cfg["報名成功Email內容"]);
+    localStorage.setItem("appsheet_email_body",cfg["報名成功Email內容"]||"");
+  }
   if(cfg["早鳥截止預設天數"]){
     var days=parseInt(cfg["早鳥截止預設天數"],10);
     if(!isNaN(days)&&days>0){ earlyBirdDefaultDays=days; setVal("settingEarlyBirdDefaultDays",String(days)); }
