@@ -542,7 +542,7 @@
         <i class="fa-solid fa-check"></i>
       </div>
       <h3 class="text-lg font-bold text-slate-900 mb-1">預約資料已送出！</h3>
-      <p class="text-xs text-slate-500 mb-4">
+      <p id="succSubmitNotice" class="text-xs text-slate-500 mb-4 whitespace-pre-line">
         管理員核對款項無誤後，狀態將轉為【報名成功】並通知您。
       </p>
       <div class="bg-slate-50 rounded-xl p-3 text-left text-xs
@@ -1075,6 +1075,12 @@
     var notice = (settings.notice || "").trim();
     showFlex($("noticeBox"), !!notice);
     $("noticeText").textContent = notice;
+
+    var submitNoticeEl = $("succSubmitNotice");
+    if (submitNoticeEl) {
+      submitNoticeEl.textContent = (settings.submitNotice || "").trim() ||
+        "管理員核對款項無誤後，狀態將轉為【報名成功】並通知您。";
+    }
 
     var hasBank = !!(settings.bankAccount || "").trim();
     var html = hasBank
@@ -1675,6 +1681,9 @@
         var b   = bookings[i];
         var st  = (b["簽到狀態"] || "待確認").trim();
         var ui  = STATUS_UI[st] || STATUS_PENDING;
+        var noteText = (st === "報名成功" || st === "已收訖") && (settings.successNotice || "").trim()
+          ? (settings.successNotice || "").trim()
+          : ui[3];
         var classDate = b["上課日期"] || "";
         var classLoc  = b["上課地點"] || "";
         var classTime = b["上課時間"] || "";
@@ -1715,7 +1724,7 @@
             : "") +
           "</div>" +
           '<p class="text-[11px] leading-relaxed pt-1 text-slate-600' +
-          ' border-t border-slate-200/60">' + ui[3] + "</p></div></div>";
+          ' border-t border-slate-200/60 whitespace-pre-line">' + esc(noteText) + "</p></div></div>";
       }
       list.innerHTML = html;
     }).catch(function(err) {
